@@ -280,4 +280,54 @@ describe DeviceDetector do
       end
     end
   end
+
+  describe 'client hints with Chromium based browsers' do
+    let(:detector) { DeviceDetector.new(user_agent, headers) }
+
+    let(:headers) { { 'Sec-CH-UA' => sec_ch_ua } }
+
+    describe 'Chrome 150' do
+      let(:user_agent) do
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36'
+      end
+      let(:sec_ch_ua) { '"Chromium";v="150", "Google Chrome";v="150", "Not.A/Brand";v="99"' }
+
+      it 'is not detected as 360 Secure Browser' do
+        value(detector.name).must_equal 'Chrome'
+      end
+    end
+
+    describe 'Microsoft Edge 150' do
+      let(:user_agent) do
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36 Edg/150.0.0.0'
+      end
+      let(:sec_ch_ua) { '"Chromium";v="150", "Microsoft Edge";v="150", "Not.A/Brand";v="99"' }
+
+      it 'is not detected as 360 Secure Browser' do
+        value(detector.name).must_equal 'Microsoft Edge'
+      end
+    end
+
+    describe 'Chrome 149' do
+      let(:user_agent) do
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36'
+      end
+      let(:sec_ch_ua) { '"Chromium";v="149", "Google Chrome";v="149", "Not.A/Brand";v="99"' }
+
+      it 'returns Chrome' do
+        value(detector.name).must_equal 'Chrome'
+      end
+    end
+
+    describe '360 Secure Browser 15 (Chromium 15 in client hints, Chrome 114 in user agent)' do
+      let(:user_agent) do
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36'
+      end
+      let(:sec_ch_ua) { '"Not.A/Brand";v="8", "Chromium";v="15"' }
+
+      it 'returns 360 Secure Browser' do
+        value(detector.name).must_equal '360 Secure Browser'
+      end
+    end
+  end
 end

@@ -1,5 +1,7 @@
 # Change Log
 
+- Fix Chrome / Edge 150+ being detected as 360 Secure Browser when client hints are given ([#129](https://github.com/podigee/device_detector/pull/129))
+
 ## [1.1.3]
 
 - Updated detection rules from upstream on 2024-06-25 ([#124](https://github.com/podigee/device_detector/pull/124))

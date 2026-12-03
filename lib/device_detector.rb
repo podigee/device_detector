@@ -48,7 +48,7 @@ class DeviceDetector
   def name
     return client.name if mobile_fix?
 
-    client_hint.browser_name || client.name
+    client_hint.browser_name(client.full_version) || client.name
   end
 
   def full_version
@@ -251,7 +251,7 @@ class DeviceDetector
   # https://github.com/matomo-org/device-detector/blob/be1c9ef486c247dc4886668da5ed0b1c49d90ba8/Parser/Client/Browser.php#L772
   # Fix mobile browser names e.g. Chrome => Chrome Mobile
   def mobile_fix?
-    client.name == "#{client_hint.browser_name} Mobile"
+    client.name == "#{client_hint.browser_name(client.full_version)} Mobile"
   end
 
   def linux_fix?
