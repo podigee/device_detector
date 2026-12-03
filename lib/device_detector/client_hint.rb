@@ -26,9 +26,11 @@ class DeviceDetector
     attr_reader :app_name, :browser_list, :full_version, :headers, :mobile, :model, :platform,
                 :platform_version
 
-    def browser_name
+    # ua_browser_version is the browser version detected from the user agent. It is required to
+    # tell the 360 Secure Browser apart from regular Chromium based browsers (see #secure_browser?).
+    def browser_name(ua_browser_version = nil)
       return 'Iridium' if iridium?
-      return '360 Secure Browser' if secure_browser?
+      return '360 Secure Browser' if secure_browser?(ua_browser_version)
 
       browser_name_from_list || app_name
     end
@@ -129,8 +131,12 @@ class DeviceDetector
 
     # https://github.com/matomo-org/device-detector/blob/67ae11199a5129b42fa8b985d372ea834104fe3a/Parser/Client/Browser.php#L931-L937
     # https://bbs.360.cn/thread-16096544-1-1.html
-    def secure_browser?
+    # 360 Secure Browser 15 reports Chromium 15 in the client hints, while the user agent
+    # reports Chrome 114. Checking the client hints only would match regular Chromium 15x
+    # based browsers (e.g. Chrome 150) as well.
+    def secure_browser?(ua_browser_version)
       return if browser_list.nil?
+      return unless ua_browser_version =~ /^114/
 
       !browser_list.find do |browser|
         browser.name == 'Chromium' && browser.version =~ /^15/
