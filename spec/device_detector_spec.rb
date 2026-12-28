@@ -7,6 +7,94 @@ describe DeviceDetector do
 
   alias_method :client, :subject
 
+  describe 'user agent length limit' do
+    let(:limit) { 512 }
+    let(:firefox) { 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15) Gecko/20100101 Firefox/78.0' }
+
+    before do
+      @previous_limit = DeviceDetector.config.max_user_agent_length
+      DeviceDetector.config.max_user_agent_length = limit
+    end
+
+    after { DeviceDetector.config.max_user_agent_length = @previous_limit }
+
+    it 'accepts nil and empty user agents' do
+      value(DeviceDetector.new(nil).user_agent).must_be_nil
+      value(DeviceDetector.new('').user_agent).must_equal ''
+    end
+
+    it 'keeps a browser signature that ends exactly at the limit' do
+      user_agent = ('x' * (limit - firefox.length)) + firefox
+      detector = DeviceDetector.new(user_agent)
+
+      value(detector.user_agent).must_equal user_agent
+      value(detector.name).must_equal 'Firefox'
+    end
+
+    it 'ignores a browser signature beyond the limit' do
+      prefix = 'x' * limit
+      detector = DeviceDetector.new(prefix + firefox)
+
+      value(detector.user_agent).must_equal prefix
+      value(detector.name).must_be_nil
+      value(detector.os_name).must_be_nil
+    end
+
+    it 'detects the browser, OS and device from the prefix of a long user agent' do
+      user_agent = firefox.ljust(8_000, ' Linux;')
+      detector = DeviceDetector.new(user_agent)
+
+      value(detector.user_agent).must_equal user_agent[0, limit]
+      value(detector.name).must_equal 'Firefox'
+      value(detector.os_name).must_equal 'Mac'
+      value(detector.device_type).must_equal 'desktop'
+      value(user_agent.length).must_equal 8_000
+    end
+
+    it 'detects a bot from the prefix of a long user agent' do
+      bot = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
+      detector = DeviceDetector.new(bot.ljust(8_000, ' Linux;'))
+
+      value(detector.bot?).must_equal true
+      value(detector.bot_name).must_equal 'Googlebot'
+    end
+
+    it 'truncates a UTF-8 user agent on a character boundary' do
+      prefix = firefox.ljust(limit - 1)
+      detector = DeviceDetector.new(prefix + 'éé')
+
+      value(detector.user_agent).must_equal prefix + 'é'
+      value(detector.name).must_equal 'Firefox'
+    end
+
+    it 'replaces an invalid byte when truncating a binary user agent' do
+      prefix = firefox.ljust(limit - 1)
+      detector = DeviceDetector.new((prefix + 'é').b)
+
+      value(detector.user_agent).must_equal prefix + "\uFFFD"
+      value(detector.name).must_equal 'Firefox'
+    end
+
+    it 'uses client hints with a truncated user agent' do
+      headers = { 'Sec-CH-UA-Platform' => 'Windows' }
+      detector = DeviceDetector.new('x' * (limit + 1), headers)
+
+      value(detector.os_name).must_equal 'Windows'
+    end
+
+    describe 'without a configured limit' do
+      let(:limit) { nil }
+
+      it 'keeps the full user agent' do
+        user_agent = ('x' * 512) + firefox
+        detector = DeviceDetector.new(user_agent)
+
+        value(detector.user_agent).must_equal user_agent
+        value(detector.name).must_equal 'Firefox'
+      end
+    end
+  end
+
   describe 'known user agent' do
     describe 'desktop chrome browser' do
       let(:user_agent) do

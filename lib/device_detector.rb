@@ -21,6 +21,8 @@ class DeviceDetector
   attr_reader :client_hint, :user_agent
 
   def initialize(user_agent, headers = nil)
+    max_length = DeviceDetector.config.max_user_agent_length
+    user_agent = user_agent&.slice(0, max_length) if max_length
     @client_hint = ClientHint.new(headers)
     utf8_user_agent = encode_user_agent_if_needed(user_agent)
     @user_agent = build_user_agent(utf8_user_agent)
@@ -202,7 +204,7 @@ class DeviceDetector
 
   class << self
     class Configuration
-      attr_accessor :max_cache_keys
+      attr_accessor :max_cache_keys, :max_user_agent_length
 
       def to_hash
         {
