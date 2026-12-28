@@ -97,6 +97,18 @@ end
 
 If you have a Rails application, you can create an initializer, for example `config/initializers/device_detector.rb`.
 
+### User agent length
+
+Set `max_user_agent_length` to limit how much of each user agent the detector parses.
+The limit is measured in characters, or in bytes for strings encoded as `ASCII-8BIT`.
+The default value is `nil`, which lets the detector use the full user agent.
+
+```ruby
+DeviceDetector.configure do |config|
+  config.max_user_agent_length = 512
+end
+```
+
 ## Benchmarks
 
 We have measured the parsing speed of almost 200,000 non-unique user agent strings and compared the speed of DeviceDetector with the two most popular user agent parsers in the Ruby community, Browser and UserAgent.
