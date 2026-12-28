@@ -179,10 +179,11 @@ class DeviceDetector
     end
 
     def extract_browser_list_from_header(header)
-      return if headers[header].nil?
+      return unless headers[header]
 
-      headers[header].split(', ').map do |component|
-        name_and_version = extract_browser_name_and_version(component)
+      # Treat quoted strings as a unit so commas inside a brand are preserved.
+      headers[header].scan(/(?:[^",]|"(?:[^"\\]|\\.)*")+/).map do |component|
+        name_and_version = extract_browser_name_and_version(component.strip)
         next if name_and_version[:name].nil?
 
         HintBrowser.new(name_and_version[:name], name_and_version[:version])
